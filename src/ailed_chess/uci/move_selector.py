@@ -50,15 +50,16 @@ class MoveSelector:
 
         Args:
             legal_moves: List of legal chess moves.
-            move_logits: Raw logits from move predictor for each legal move.
+            move_logits: One-dimensional tensor with one raw logit per legal move.
             base_confidence: Confidence in [0, 1]. Wet/dry mix for EQ.
             psyche: Current psyche value in [-100, 100].
 
         Returns:
             Selected chess move.
         """
-        if len(legal_moves) == 0:
-            raise ValueError("No legal moves provided")
+        if len(legal_moves) == 0:            raise ValueError("No legal moves provided")
+        if move_logits.ndim != 1:
+            raise ValueError("move_logits must be a one-dimensional tensor")
         if len(legal_moves) != len(move_logits):
             raise ValueError(
                 f"Number of legal moves ({len(legal_moves)}) must match "

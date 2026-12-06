@@ -600,7 +600,11 @@ class TestMoveSelector:
 
     def test_empty_legal_moves_raises(self, selector):
         with pytest.raises(ValueError, match="No legal moves"):
-            selector.select_move([], torch.tensor([]), 0.5, 0.0)
+            selector.select_move([], torch.tensor([]), 0.5, 0.0)    @pytest.mark.parametrize("logits", [torch.tensor(1.0), torch.tensor([[1.0], [0.5]])])
+    def test_non_vector_logits_raise_clear_error(self, selector, logits):
+        moves = [chess.Move.from_uci("e2e4"), chess.Move.from_uci("d2d4")]
+        with pytest.raises(ValueError, match="one-dimensional"):
+            selector.select_move(moves, logits, 0.5, 0.0)
 
     def test_mismatched_lengths_raises(self, selector):
         moves = [chess.Move.from_uci("e2e4"), chess.Move.from_uci("d2d4")]
