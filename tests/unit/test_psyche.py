@@ -261,6 +261,19 @@ class TestPsycheCalculator:
         # Should return a numeric value
         assert isinstance(king_safety, (int, float))
 
+    @pytest.mark.parametrize(
+        ("fen", "expected"),
+        [
+            ("k7/8/8/8/8/3q4/8/4K3 w - - 0 1", -1),
+            ("k7/8/8/8/8/3q1r2/8/4K3 w - - 0 1", -2),
+        ],
+    )
+    def test_king_safety_counts_each_enemy_piece_once(self, calculator, fen, expected):
+        """The queen attacks multiple king-zone files but counts as one attacker."""
+        board = chess.Board(fen)
+
+        assert calculator._calculate_king_safety(board) == expected
+
     def test_calculate_pieces_under_attack(self, calculator):
         """Test pieces under attack calculation."""
         # Position where white has pieces under attack

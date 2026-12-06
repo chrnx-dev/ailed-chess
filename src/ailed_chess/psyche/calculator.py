@@ -119,23 +119,14 @@ class PsycheCalculator:
                     if piece and piece.piece_type == chess.PAWN and piece.color == current_color:
                         safety_score += 1  # Pawn shield bonus
 
-        # Count enemy attackers near king
+        # Count each enemy piece that attacks any square in the king zone.
+        king_zone = board.attacks(king_square)
+        king_zone.add(king_square)
         enemy_attackers = 0
         for square in chess.SQUARES:
             piece = board.piece_at(square)
-            if piece and piece.color != current_color:
-                # Check if this enemy piece attacks squares near king
-                attacks = board.attacks(square)
-                # Check king square and adjacent squares
-                for file_offset in [-1, 0, 1]:
-                    for rank_offset in [-1, 0, 1]:
-                        nearby_file = king_file + file_offset
-                        nearby_rank = king_rank + rank_offset
-                        if 0 <= nearby_file <= 7 and 0 <= nearby_rank <= 7:
-                            nearby_square = chess.square(nearby_file, nearby_rank)
-                            if nearby_square in attacks:
-                                enemy_attackers += 1
-                                break  # Count this piece only once
+            if piece and piece.color != current_color and board.attacks(square) & king_zone:
+                enemy_attackers += 1
 
         safety_score -= enemy_attackers
 
