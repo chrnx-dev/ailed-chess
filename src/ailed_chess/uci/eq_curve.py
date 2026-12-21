@@ -46,7 +46,7 @@ class EQCurve(BaseModel):
     """Personality curve: EQ + dynamics + gate + saturation.
 
     Parameters are defined at N psyche anchors and piecewise-linearly
-    interpolated.  Works for any number of anchors >= 2.
+    interpolated. All anchor positions and curve values must be finite.
     """
 
     name: str
@@ -56,7 +56,7 @@ class EQCurve(BaseModel):
     gate: tuple[float, ...]
     saturation: tuple[float, ...]
 
-    model_config = ConfigDict(frozen=True)
+    model_config = ConfigDict(frozen=True, allow_inf_nan=False)
 
     @model_validator(mode="after")
     def _validate_anchors(self) -> "EQCurve":
