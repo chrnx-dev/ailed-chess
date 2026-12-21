@@ -4,7 +4,7 @@ This module defines the configuration parameters for the psyche calculation syst
 including weights for different position evaluation factors and psyche bounds.
 """
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class PsycheConfig(BaseModel):
@@ -123,3 +123,10 @@ class PsycheConfig(BaseModel):
     )
 
     model_config = ConfigDict(frozen=True)  # Make config immutable
+
+    @model_validator(mode="after")
+    def _validate_bounds(self) -> "PsycheConfig":
+        """Allow a fixed psyche, but reject an empty clamp interval."""
+        if not self.min_psyche <= self.max_psyche:
+            raise ValueError("min_psyche must be less than or equal to max_psyche")
+        return self

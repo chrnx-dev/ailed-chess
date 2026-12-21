@@ -9,6 +9,15 @@ from ailed_chess.psyche.config import PsycheConfig
 class TestPsycheConfig:
     """Test suite for PsycheConfig."""
 
+    @pytest.mark.parametrize("lower, upper", [(10, -10), (1, 0), (0, -1)])
+    def test_reversed_bounds_are_rejected(self, lower, upper):
+        with pytest.raises(ValueError, match="min_psyche"):
+            PsycheConfig(min_psyche=lower, max_psyche=upper)
+
+    def test_equal_bounds_allow_a_fixed_psyche(self):
+        config = PsycheConfig(min_psyche=5, max_psyche=5)
+        assert PsycheCalculator(config).update_psyche(0, chess.Board()) == 5
+
     def test_default_config_values(self):
         """Test that default configuration has expected values."""
         config = PsycheConfig()
