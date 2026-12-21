@@ -40,7 +40,7 @@ Phase is detected per move and controls reactivity scaling (opening = dampened, 
 Endgame takes priority. The opening threshold prevents damped reactivity from masking rapid early collapses — gambits, sacrifices, or early trades that lose 6+ points of material (≈ two minor pieces) exit opening phase immediately, even before move 15. Both thresholds are configurable via `PsycheConfig`:
 
 ```python
-from ailed.psyche.config import PsycheConfig
+from ailed_chess.psyche.config import PsycheConfig
 
 config = PsycheConfig(
     opening_move_limit=15,               # fullmove limit for opening phase
@@ -50,7 +50,7 @@ config = PsycheConfig(
 ```
 
 ```python
-from ailed.psyche import PsycheCalculator
+from ailed_chess.psyche import PsycheCalculator
 import chess
 
 calc = PsycheCalculator()          # default config
@@ -59,7 +59,7 @@ psyche = 0.0                       # neutral at game start
 
 board.push_san("e4")
 psyche = calc.update_psyche(psyche, board)
-print(f"ψ = {psyche:.1f}")        # e.g. ψ = 3.2
+print(f"ψ = {psyche:.1f}")        # after White plays e4
 ```
 
 ### EQ Signal Chain
@@ -79,8 +79,8 @@ Softmax → Noise gate → Dynamics → Sort + EQ bands → Saturation → Renor
 All five parameters interpolate across N psyche anchors. At ψ = −70 (stressed) behavior differs dramatically from ψ = +70 (overconfident).
 
 ```python
-from ailed.uci.move_selector import MoveSelector
-from ailed.uci.eq_curve import PRESETS
+from ailed_chess.uci.move_selector import MoveSelector
+from ailed_chess.uci.eq_curve import PRESETS
 import torch, chess
 
 selector = MoveSelector(curve=PRESETS["human"])
@@ -96,12 +96,12 @@ move = selector.select_move(
 )
 ```
 
-### Six Built-in Personalities
+### Eight Built-in Personalities
 
 | Name | Character |
 |---|---|
-| `human` (default) | Stressed → noisy. Confident → autopilot. |
-| `human5_symmetric` | Fine-grained psyche response (5 anchors). |
+| `human` | Stressed → noisy. Confident → autopilot. |
+| `human5_symmetric` (default) | Fine-grained psyche response (5 anchors). |
 | `human5_asymmetric` | Wider stress, narrower confidence zone. |
 | `classical` | Tight, positional, disciplined. |
 | `jazz` | Avoids obvious moves, boosts alternatives. |
@@ -116,10 +116,9 @@ move = selector.select_move(
 Requires Python 3.11+.
 
 ```bash
-pip install chess pydantic torch
 git clone https://github.com/chrnx-dev/ailed-chess
 cd ailed-chess
-pip install -e .
+python -m pip install -e ".[dev]"
 ```
 
 ## Reproduce Core Checks
@@ -127,7 +126,7 @@ pip install -e .
 Run the package tests exactly as used for release readiness:
 
 ```bash
-pytest -q
+python -m pytest -q
 ```
 
 Minimal sanity check of psyche + selector behavior:
@@ -136,8 +135,8 @@ Minimal sanity check of psyche + selector behavior:
 python - <<'PY'
 import chess
 import torch
-from ailed.psyche import PsycheCalculator
-from ailed.uci.move_selector import MoveSelector
+from ailed_chess.psyche import PsycheCalculator
+from ailed_chess.uci.move_selector import MoveSelector
 
 board = chess.Board()
 board.push_san("e4")
@@ -158,7 +157,13 @@ PY
 
 ## Architecture Agnosticism
 
-Works on top of **any move predictor that outputs logits or probabilities**:
+Pass one logit per legal move, in the same order as `legal_moves`. The selector
+applies softmax internally. If your predictor returns probabilities, take
+their logarithms first. For example, passing `[0.9, 0.1]` directly would
+give the first move about 69% probability before the EQ stages. Passing
+`torch.tensor([0.9, 0.1]).log()` preserves the original 90% at that stage.
+
+Example predictors:
 
 - Maia2 (convert probability dict to log-probs)
 - Stockfish NNUE policy head
